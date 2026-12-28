@@ -44,14 +44,17 @@ public interface DexDatabase extends Closeable {
      * Runs one statement. Equivalent to a {@link Batch} with one query, executed without a signal.
      *
      * @param sql  A single read-only statement
-     * @param args Text values for parameters {@code ?1}, {@code ?2} and so on. Parameters without a
-     *             value are {@code NULL}
+     * @param args Values for parameters {@code ?1}, {@code ?2} and so on: {@link String} for TEXT,
+     *             {@link Byte}, {@link Short}, {@link Integer} or {@link Long} for INTEGER,
+     *             {@link Float} or {@link Double} for REAL, and {@code null} for {@code NULL}.
+     *             Parameters without a value are {@code NULL}
      * @return The result, positioned before the first row
      * @throws android.database.sqlite.SQLiteException If the statement cannot be run
+     * @throws IllegalArgumentException                If an argument has another type
      * @throws IllegalStateException                   If this database is closed
      */
     @NonNull
-    Cursor query(@NonNull String sql, @NonNull String... args);
+    Cursor query(@NonNull String sql, @Nullable Object... args);
 
     /**
      * Starts an empty batch.
@@ -102,12 +105,13 @@ public interface DexDatabase extends Closeable {
          * {@link #execute} returns.
          *
          * @param sql  A single read-only statement
-         * @param args Text values for parameters {@code ?1}, {@code ?2} and so on. Parameters without
-         *             a value are {@code NULL}
-         * @throws IllegalStateException If this batch was executed or closed
+         * @param args Values for parameters {@code ?1}, {@code ?2} and so on, of the types that
+         *             {@link DexDatabase#query} takes. Parameters without a value are {@code NULL}
+         * @throws IllegalArgumentException If an argument has another type
+         * @throws IllegalStateException    If this batch was executed or closed
          */
         @NonNull
-        Cursor query(@NonNull String sql, @NonNull String... args);
+        Cursor query(@NonNull String sql, @Nullable Object... args);
 
         /**
          * Runs every statement added so far. A batch runs once.
