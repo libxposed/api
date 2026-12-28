@@ -56,8 +56,8 @@ public interface XposedInterface {
      * API version 104.
      * <p>New features</p>
      * <ul>
-     * <li>Modules can query dex files with SQL through {@link #openDex(ClassLoader)}, if the framework
-     * has {@link #PROP_CAP_DEX}.</li>
+     * <li>Modules can query dex files with SQL through {@link #openDex(ClassLoader)}. Every framework
+     * with this API version provides it on every ABI it supports.</li>
      * </ul>
      */
     int API_104 = 104;
@@ -80,12 +80,6 @@ public interface XposedInterface {
      * The framework disallows accessing Xposed API via reflection or dynamically loaded code.
      */
     long PROP_RT_API_PROTECTION = 1L << 2;
-    /**
-     * The framework can open dex files with {@link #openDex(ClassLoader)}. This check is enough on its
-     * own: frameworks older than API 104 never set the property.
-     */
-    @SinceApi(API_104)
-    long PROP_CAP_DEX = 1L << 3;
 
     /**
      * The default hook priority.
@@ -547,7 +541,6 @@ public interface XposedInterface {
      *                                                 {@link #openDex(ClassLoader, ByteBuffer...)} for
      *                                                 code loaded from memory
      * @throws android.database.sqlite.SQLiteException If a file cannot be opened
-     * @throws UnsupportedOperationException           If the framework lacks {@link #PROP_CAP_DEX}
      */
     @SinceApi(API_104)
     @NonNull
@@ -563,7 +556,6 @@ public interface XposedInterface {
      * @return The database. Close it after use
      * @throws IllegalArgumentException                If there is no source or a source is empty
      * @throws android.database.sqlite.SQLiteException If a source is not valid
-     * @throws UnsupportedOperationException           If the framework lacks {@link #PROP_CAP_DEX}
      */
     @SinceApi(API_104)
     @NonNull
