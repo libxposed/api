@@ -38,7 +38,7 @@ import io.github.libxposed.annotation.SinceApi;
  * {@link android.database.sqlite.SQLiteException}. The hooked process keeps running and the database
  * stays usable for other batches.</p>
  */
-@SinceApi(XposedInterface.API_103)
+@SinceApi(XposedInterface.API_104)
 public interface DexDatabase extends Closeable {
     /**
      * Runs one statement. Equivalent to a {@link Batch} with one query, executed without a signal.
@@ -95,7 +95,7 @@ public interface DexDatabase extends Closeable {
     /**
      * Statements that are planned and run together.
      */
-    @SinceApi(XposedInterface.API_103)
+    @SinceApi(XposedInterface.API_104)
     interface Batch extends Closeable {
         /**
          * Adds a statement. The returned cursor throws {@link IllegalStateException} until

@@ -53,20 +53,20 @@ public interface XposedInterface {
     int API_102 = 102;
 
     /**
-     * API version 103.
+     * API version 104.
      * <p>New features</p>
      * <ul>
      * <li>Modules can query dex files with SQL through {@link #openDex(ClassLoader)}, if the framework
      * has {@link #PROP_CAP_DEX}.</li>
      * </ul>
      */
-    int API_103 = 103;
+    int API_104 = 104;
 
     /**
      * The API version of this <b>library</b>. This is a static value for the framework.
      * Modules should use {@link #getApiVersion()} to check the API version at runtime.
      */
-    int LIB_API = API_103;
+    int LIB_API = API_104;
 
     /**
      * The framework has the capability to hook system_server and other system processes.
@@ -82,9 +82,9 @@ public interface XposedInterface {
     long PROP_RT_API_PROTECTION = 1L << 2;
     /**
      * The framework can open dex files with {@link #openDex(ClassLoader)}. This check is enough on its
-     * own: frameworks older than API 103 never set the property.
+     * own: frameworks older than API 104 never set the property.
      */
-    @SinceApi(API_103)
+    @SinceApi(API_104)
     long PROP_CAP_DEX = 1L << 3;
 
     /**
@@ -549,7 +549,7 @@ public interface XposedInterface {
      * @throws android.database.sqlite.SQLiteException If a file cannot be opened
      * @throws UnsupportedOperationException           If the framework lacks {@link #PROP_CAP_DEX}
      */
-    @SinceApi(API_103)
+    @SinceApi(API_104)
     @NonNull
     DexDatabase openDex(@NonNull ClassLoader classLoader);
 
@@ -565,7 +565,7 @@ public interface XposedInterface {
      * @throws android.database.sqlite.SQLiteException If a source is not valid
      * @throws UnsupportedOperationException           If the framework lacks {@link #PROP_CAP_DEX}
      */
-    @SinceApi(API_103)
+    @SinceApi(API_104)
     @NonNull
     DexDatabase openDex(@NonNull ClassLoader classLoader, @NonNull ByteBuffer... sources);
 
