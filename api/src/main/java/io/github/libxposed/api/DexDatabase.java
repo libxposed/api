@@ -1,0 +1,131 @@
+package io.github.libxposed.api;
+
+import android.database.Cursor;
+import android.os.CancellationSignal;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import java.io.Closeable;
+import java.lang.reflect.Executable;
+import java.lang.reflect.Field;
+
+import io.github.libxposed.annotation.SinceApi;
+
+/**
+ * Read-only SQL over the dex files of a {@link ClassLoader}, opened by
+ * {@link XposedInterface#openDex(ClassLoader)}.
+ *
+ * <p>Queries describe code that has not been loaded. Nothing here loads a class except
+ * {@link #getExecutable} and {@link #getField}.</p>
+ *
+ * <h2>Cost and threads</h2>
+ * <p>Nothing is read from the dex files until the first query runs. That query decodes the parts it
+ * needs, which can take hundreds of milliseconds for a large app, and the caller's thread blocks for
+ * all of it. Later queries reuse decoded data. Prefer a worker thread. When hooks must be installed
+ * before the app's own code runs, put every query in one {@link Batch}: statements in a batch share
+ * their scans.</p>
+ * <p>All methods may be called from any thread. Calls on one database, its batches and its cursors
+ * run one at a time, and {@link #close()} waits for them. Like any {@link Cursor}, one cursor must not
+ * be moved by two threads. Only {@link CancellationSignal#cancel()} takes effect during another call.</p>
+ *
+ * <h2>Lifetime</h2>
+ * <p>The database keeps its class loader and decoded data alive until {@link #close()}. Close it when
+ * the hooks are installed. Closing the database closes all of its batches and cursors.</p>
+ *
+ * <h2>Failures</h2>
+ * <p>Invalid SQL, unreadable input and exceeded engine limits are reported as
+ * {@link android.database.sqlite.SQLiteException}. The hooked process keeps running and the database
+ * stays usable for other batches.</p>
+ */
+@SinceApi(XposedInterface.API_103)
+public interface DexDatabase extends Closeable {
+    /**
+     * Runs one statement. Equivalent to a {@link Batch} with one query, executed without a signal.
+     *
+     * @param sql  A single read-only statement
+     * @param args Text values for parameters {@code ?1}, {@code ?2} and so on. Parameters without a
+     *             value are {@code NULL}
+     * @return The result, positioned before the first row
+     * @throws android.database.sqlite.SQLiteException If the statement cannot be run
+     * @throws IllegalStateException                   If this database is closed
+     */
+    @NonNull
+    Cursor query(@NonNull String sql, @NonNull String... args);
+
+    /**
+     * Starts an empty batch.
+     *
+     * @throws IllegalStateException If this database is closed
+     */
+    @NonNull
+    Batch newBatch();
+
+    /**
+     * Resolves a value of {@code methods.descriptor}, such as
+     * {@code Lcom/example/Player;->play(I)V}, in the class loader of this database. The declaring
+     * class is loaded but not initialized. The return type takes part in the match, so a bridge
+     * method and its target are distinct.
+     *
+     * @return The method, or the constructor for {@code <init>}, ready for
+     * {@link XposedInterface#hook(Executable)}
+     * @throws ClassNotFoundException If a class in the descriptor cannot be loaded
+     * @throws NoSuchMethodException  If the class has no such member. {@code <clinit>} never has one,
+     *                                use {@link XposedInterface#hookClassInitializer(Class)}
+     */
+    @NonNull
+    Executable getExecutable(@NonNull String descriptor) throws ClassNotFoundException, NoSuchMethodException;
+
+    /**
+     * Resolves a value of {@code fields.descriptor}, such as {@code Lcom/example/Player;->volume:I},
+     * in the class loader of this database. The declaring class is loaded but not initialized.
+     *
+     * @throws ClassNotFoundException If a class in the descriptor cannot be loaded
+     * @throws NoSuchFieldException   If the class has no such field
+     */
+    @NonNull
+    Field getField(@NonNull String descriptor) throws ClassNotFoundException, NoSuchFieldException;
+
+    /**
+     * Releases this database with all of its batches and cursors. Idempotent.
+     */
+    @Override
+    void close();
+
+    /**
+     * Statements that are planned and run together.
+     */
+    @SinceApi(XposedInterface.API_103)
+    interface Batch extends Closeable {
+        /**
+         * Adds a statement. The returned cursor throws {@link IllegalStateException} until
+         * {@link #execute} returns.
+         *
+         * @param sql  A single read-only statement
+         * @param args Text values for parameters {@code ?1}, {@code ?2} and so on. Parameters without
+         *             a value are {@code NULL}
+         * @throws IllegalStateException If this batch was executed or closed
+         */
+        @NonNull
+        Cursor query(@NonNull String sql, @NonNull String... args);
+
+        /**
+         * Runs every statement added so far. A batch runs once.
+         *
+         * @param signal Cancels this batch, including later reads of its cursors, from another thread.
+         *               Use one signal for one batch. May be {@code null}
+         * @throws android.database.sqlite.SQLiteException If any statement cannot be run. The message
+         *                                                 contains its zero-based position. No cursor of
+         *                                                 this batch is then usable
+         * @throws android.os.OperationCanceledException   If {@code signal} was canceled
+         * @throws IllegalStateException                   If this batch is empty, executed or closed
+         */
+        void execute(@Nullable CancellationSignal signal);
+
+        /**
+         * Releases the results of this batch and closes its cursors. Idempotent.
+         */
+        @Override
+        void close();
+    }
+}

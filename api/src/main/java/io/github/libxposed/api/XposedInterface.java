@@ -12,6 +12,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
 import java.util.List;
 
 import io.github.libxposed.api.error.HookFailedError;
@@ -52,10 +53,20 @@ public interface XposedInterface {
     int API_102 = 102;
 
     /**
+     * API version 103.
+     * <p>New features</p>
+     * <ul>
+     * <li>Modules can query dex files with SQL through {@link #openDex(ClassLoader)}, if the framework
+     * has {@link #PROP_CAP_DEX}.</li>
+     * </ul>
+     */
+    int API_103 = 103;
+
+    /**
      * The API version of this <b>library</b>. This is a static value for the framework.
      * Modules should use {@link #getApiVersion()} to check the API version at runtime.
      */
-    int LIB_API = API_102;
+    int LIB_API = API_103;
 
     /**
      * The framework has the capability to hook system_server and other system processes.
@@ -69,6 +80,12 @@ public interface XposedInterface {
      * The framework disallows accessing Xposed API via reflection or dynamically loaded code.
      */
     long PROP_RT_API_PROTECTION = 1L << 2;
+    /**
+     * The framework can open dex files with {@link #openDex(ClassLoader)}. This check is enough on its
+     * own: frameworks older than API 103 never set the property.
+     */
+    @SinceApi(API_103)
+    long PROP_CAP_DEX = 1L << 3;
 
     /**
      * The default hook priority.
@@ -516,6 +533,41 @@ public interface XposedInterface {
      * @return Indicate whether the deoptimizing succeed or not
      */
     boolean deoptimize(@NonNull Executable executable);
+
+    /**
+     * Opens the dex files that {@code classLoader} itself loads from files, for example the base APK
+     * and the splits of an app. Parent class loaders are not included. Opening does not load classes
+     * and does not decode dex files. Each call returns an independent database. The framework may
+     * reuse decoded data that another module left on disk.
+     *
+     * @param classLoader Usually {@link XposedModuleInterface.PackageReadyParam#getClassLoader()} or
+     *                    {@link XposedModuleInterface.SystemServerStartingParam#getClassLoader()}
+     * @return The database. Close it after use
+     * @throws IllegalArgumentException                If the class loader has no dex file on disk. Use
+     *                                                 {@link #openDex(ClassLoader, ByteBuffer...)} for
+     *                                                 code loaded from memory
+     * @throws android.database.sqlite.SQLiteException If a file cannot be opened
+     * @throws UnsupportedOperationException           If the framework lacks {@link #PROP_CAP_DEX}
+     */
+    @SinceApi(API_103)
+    @NonNull
+    DexDatabase openDex(@NonNull ClassLoader classLoader);
+
+    /**
+     * Opens dex files, or APK and JAR archives containing them, from memory. The remaining bytes of
+     * each buffer are one source. Buffer positions are not changed. Do not modify the bytes until the
+     * database is closed.
+     *
+     * @param classLoader Resolves {@link DexDatabase#getExecutable} and {@link DexDatabase#getField}
+     * @param sources     At least one source, in class lookup order
+     * @return The database. Close it after use
+     * @throws IllegalArgumentException                If there is no source or a source is empty
+     * @throws android.database.sqlite.SQLiteException If a source is not valid
+     * @throws UnsupportedOperationException           If the framework lacks {@link #PROP_CAP_DEX}
+     */
+    @SinceApi(API_103)
+    @NonNull
+    DexDatabase openDex(@NonNull ClassLoader classLoader, @NonNull ByteBuffer... sources);
 
     /**
      * Get a method invoker for the given method. Invocations through invokers will bypass access
