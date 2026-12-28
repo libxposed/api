@@ -47,7 +47,8 @@ public interface DexDatabase extends Closeable {
      * @param args Values for parameters {@code ?1}, {@code ?2} and so on: {@link String} for TEXT,
      *             {@link Byte}, {@link Short}, {@link Integer} or {@link Long} for INTEGER,
      *             {@link Float} or {@link Double} for REAL, and {@code null} for {@code NULL}.
-     *             Parameters without a value are {@code NULL}
+     *             Parameters without a value are {@code NULL}. Write a single {@code null} argument
+     *             as {@code (Object) null}, because Java takes a bare {@code null} for the array
      * @return The result, positioned before the first row
      * @throws android.database.sqlite.SQLiteException If the statement cannot be run
      * @throws IllegalArgumentException                If an argument has another type
