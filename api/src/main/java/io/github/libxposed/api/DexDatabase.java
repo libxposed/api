@@ -26,12 +26,14 @@ import io.github.libxposed.annotation.SinceApi;
  * before the app's own code runs, put every query in one {@link Batch}: statements in a batch share
  * their scans.</p>
  * <p>All methods may be called from any thread. Calls on one database, its batches and its cursors
- * run one at a time, and {@link #close()} waits for them. Like any {@link Cursor}, one cursor must not
- * be moved by two threads. Only {@link CancellationSignal#cancel()} takes effect during another call.</p>
+ * run one at a time, and {@link #close()} waits for them. A query may also wait for another module that
+ * queries the same files. Like any {@link Cursor}, one cursor must not be moved by two threads. Only
+ * {@link CancellationSignal#cancel()} takes effect during another call.</p>
  *
  * <h2>Lifetime</h2>
- * <p>The database keeps its class loader and decoded data alive until {@link #close()}. Close it when
- * the hooks are installed. Closing the database closes all of its batches and cursors.</p>
+ * <p>The database keeps its class loader and decoded data alive until {@link #close()}. Decoded data
+ * that no database uses any more is released a few seconds later. Close the database when the hooks are
+ * installed. Closing it closes all of its batches and cursors.</p>
  *
  * <h2>Failures</h2>
  * <p>Invalid SQL, unreadable input and exceeded engine limits are reported as
