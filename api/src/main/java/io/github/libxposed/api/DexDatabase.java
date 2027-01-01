@@ -36,14 +36,20 @@ import io.github.libxposed.annotation.SinceApi;
  * installed. Closing it closes all of its batches and cursors.</p>
  *
  * <h2>Failures</h2>
- * <p>Invalid SQL, unreadable input and exceeded engine limits are reported as
- * {@link android.database.sqlite.SQLiteException}. The hooked process keeps running and the database
- * stays usable for other batches.</p>
+ * <p>Invalid SQL fails the whole batch. If a statement fails while computing its rows, only
+ * its cursor reports the error. Other statements keep their complete results. Statement numbers
+ * in error messages start at zero.</p>
+ * <p>Cancellation, unreadable input and lack of memory affect the whole batch. Closing the
+ * batch or the database closes all its cursors.</p>
+ * <p>If a row is too large for the cursor window, moving to it throws
+ * {@link android.database.sqlite.SQLiteBlobTooBigException}. Move to another row before reading
+ * values. Other cursors are unaffected.</p>
  */
 @SinceApi(XposedInterface.API_104)
 public interface DexDatabase extends Closeable {
     /**
-     * Runs one statement. Equivalent to a {@link Batch} with one query, executed without a signal.
+     * Runs one statement. If it fails while computing rows, this call throws
+     * {@link android.database.sqlite.SQLiteException} before returning a cursor.
      *
      * @param sql  A single read-only statement
      * @param args Values for parameters {@code ?1}, {@code ?2} and so on: {@link String} for TEXT,
@@ -51,7 +57,7 @@ public interface DexDatabase extends Closeable {
      *             {@link Float} or {@link Double} for REAL, and {@code null} for {@code NULL}.
      *             Parameters without a value are {@code NULL}. Write a single {@code null} argument
      *             as {@code (Object) null}, because Java takes a bare {@code null} for the array
-     * @return The result, positioned before the first row
+     * @return A cursor positioned before the first row. Close it when done.
      * @throws android.database.sqlite.SQLiteException If the statement cannot be run
      * @throws IllegalArgumentException                If an argument has another type
      * @throws IllegalStateException                   If this database is closed
@@ -104,12 +110,17 @@ public interface DexDatabase extends Closeable {
     @SinceApi(XposedInterface.API_104)
     interface Batch extends Closeable {
         /**
-         * Adds a statement. The returned cursor throws {@link IllegalStateException} until
-         * {@link #execute} returns.
+         * Adds a statement. Reading the cursor before {@link #execute} returns successfully
+         * throws {@link IllegalStateException}.
+         *
+         * <p>If the statement fails while computing rows, every call to {@link Cursor#getCount()}
+         * and every move throws {@link android.database.sqlite.SQLiteException}. The cursor
+         * never returns partial results.</p>
          *
          * @param sql  A single read-only statement
          * @param args Values for parameters {@code ?1}, {@code ?2} and so on, of the types that
          *             {@link DexDatabase#query} takes. Parameters without a value are {@code NULL}
+         * @return A cursor positioned before the first row. Closing it leaves other cursors open.
          * @throws IllegalArgumentException If an argument has another type
          * @throws IllegalStateException    If this batch was executed or closed
          */
@@ -117,13 +128,14 @@ public interface DexDatabase extends Closeable {
         Cursor query(@NonNull String sql, @Nullable Object... args);
 
         /**
-         * Runs every statement added so far. A batch runs once.
+         * Runs the batch once. If this call throws, no cursor in the batch is usable.
+         * It can return successfully even if a statement failed while computing rows.
+         * Read each cursor to check its result.
          *
          * @param signal Cancels this batch, including later reads of its cursors, from another thread.
          *               Use one signal for one batch. May be {@code null}
-         * @throws android.database.sqlite.SQLiteException If any statement cannot be run. The message
-         *                                                 contains its zero-based position. No cursor of
-         *                                                 this batch is then usable
+         * @throws android.database.sqlite.SQLiteException If a statement cannot be prepared or
+         *                                                 bound, or the engine cannot run the batch
          * @throws android.os.OperationCanceledException   If {@code signal} was canceled
          * @throws IllegalStateException                   If this batch is empty, executed or closed
          */
