@@ -137,7 +137,7 @@ public class XposedInterfaceWrapper implements XposedInterface {
         return mBase.deoptimize(executable);
     }
 
-    @SinceApi(API_104)
+    @SinceApi(API_103)
     @NonNull
     @Override
     public final DexDatabase openDex(@NonNull ClassLoader classLoader) {
@@ -145,7 +145,7 @@ public class XposedInterfaceWrapper implements XposedInterface {
         return mBase.openDex(classLoader);
     }
 
-    @SinceApi(API_104)
+    @SinceApi(API_103)
     @NonNull
     @Override
     public final DexDatabase openDex(@NonNull ClassLoader classLoader, @NonNull ByteBuffer... sources) {

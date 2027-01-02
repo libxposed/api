@@ -53,20 +53,20 @@ public interface XposedInterface {
     int API_102 = 102;
 
     /**
-     * API version 104.
+     * API version 103.
      * <p>New features</p>
      * <ul>
      * <li>Modules can query dex files with SQL through {@link #openDex(ClassLoader)}. Every framework
      * with this API version provides it on every ABI it supports.</li>
      * </ul>
      */
-    int API_104 = 104;
+    int API_103 = 103;
 
     /**
      * The API version of this <b>library</b>. This is a static value for the framework.
      * Modules should use {@link #getApiVersion()} to check the API version at runtime.
      */
-    int LIB_API = API_104;
+    int LIB_API = API_103;
 
     /**
      * The framework has the capability to hook system_server and other system processes.
@@ -542,7 +542,7 @@ public interface XposedInterface {
      *                                                 code loaded from memory
      * @throws android.database.sqlite.SQLiteException If a file cannot be opened
      */
-    @SinceApi(API_104)
+    @SinceApi(API_103)
     @NonNull
     DexDatabase openDex(@NonNull ClassLoader classLoader);
 
@@ -557,7 +557,7 @@ public interface XposedInterface {
      * @throws IllegalArgumentException                If there is no source or a source is empty
      * @throws android.database.sqlite.SQLiteException If a source is not valid
      */
-    @SinceApi(API_104)
+    @SinceApi(API_103)
     @NonNull
     DexDatabase openDex(@NonNull ClassLoader classLoader, @NonNull ByteBuffer... sources);
 

@@ -45,7 +45,7 @@ import io.github.libxposed.annotation.SinceApi;
  * {@link android.database.sqlite.SQLiteBlobTooBigException}. Move to another row before reading
  * values. Other cursors are unaffected.</p>
  */
-@SinceApi(XposedInterface.API_104)
+@SinceApi(XposedInterface.API_103)
 public interface DexDatabase extends Closeable {
     /**
      * Runs one statement. If it fails while computing rows, this call throws
@@ -107,7 +107,7 @@ public interface DexDatabase extends Closeable {
     /**
      * Statements that are planned and run together.
      */
-    @SinceApi(XposedInterface.API_104)
+    @SinceApi(XposedInterface.API_103)
     interface Batch extends Closeable {
         /**
          * Adds a statement. Reading the cursor before {@link #execute} returns successfully
